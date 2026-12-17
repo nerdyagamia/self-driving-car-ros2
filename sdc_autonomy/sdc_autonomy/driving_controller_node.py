@@ -151,70 +151,75 @@ class DrivingControllerNode(Node):
         return (speed / self._wheelbase) * math.tan(steer_rad)
 
     def _run_parallel_parking(self) -> tuple:
-        """Closed-loop 4-phase Ackermann reverse S-curve parallel parking maneuver."""
-        # Max safe turning curvature R = L / tan(max_steer) ~ 3.23 m
+        """Closed-loop 5-phase Ackermann reverse parallel parking maneuver (arc -> diagonal -> counter-steer -> center)."""
         turn_w = (self._park_rev_v / self._wheelbase) * math.tan(self._max_steer)
 
         if self._park_phase == 'ALIGN_START':
             if self._x < self._park_start_x - 0.08:
                 v = 1.0
-                # Stay nicely centered in right lane (y = -1.50) while pulling alongside front car
                 lat_err = self._y - (-1.50)
                 head_err = _norm_angle(self._yaw)
                 steer = max(-0.28, min(0.28, -(0.8 * lat_err + 1.5 * head_err)))
                 w = (v / self._wheelbase) * math.tan(steer)
-                self._status_text = f'Parallel Park [1/4]: Aligning beside front car (x={self._x:.2f}/{self._park_start_x:.2f}m)'
+                self._status_text = f'Parallel Park [1/5]: Aligning beside front car (x={self._x:.2f}/{self._park_start_x:.2f}m)'
                 return v, w
 
-            self._park_y_start = self._y
-            self._park_y_mid = 0.5 * (self._park_y_start + self._slot_target_y)
             self._park_phase = 'REVERSE_ARC_IN'
             self.get_logger().info(
-                f'Parallel Park [2/4]: Reversing full-right into bay '
-                f'(y_start={self._park_y_start:.2f} -> y_mid={self._park_y_mid:.2f})'
+                f'Parallel Park [2/5]: Reversing full-right to 35 deg entry angle (x={self._x:.2f}, y={self._y:.2f})'
             )
             return 0.0, 0.0
 
         if self._park_phase == 'REVERSE_ARC_IN':
-            # Reversing (v < 0) with right steer (delta < 0) produces POSITIVE yaw rate (nose swings left, rear swings right into curb)
-            if self._y > self._park_y_mid and self._yaw < 0.84:
-                self._status_text = f'Parallel Park [2/4]: Reverse right-arc (y={self._y:.2f}m, yaw={math.degrees(self._yaw):.1f}deg)'
+            # Reversing (v < 0) with right steer (delta < 0) produces POSITIVE yaw rate (rear swings right into curb)
+            if self._yaw < 0.61 and self._y > (self._slot_target_y + 0.85):
+                self._status_text = f'Parallel Park [2/5]: Reverse right-arc (y={self._y:.2f}m, yaw={math.degrees(self._yaw):.1f}deg)'
                 return -self._park_rev_v, +turn_w
+
+            self._park_phase = 'REVERSE_DIAGONAL'
+            self.get_logger().info(
+                f'Parallel Park [3/5]: Straight diagonal reverse into bay (y={self._y:.2f}, yaw={math.degrees(self._yaw):.1f}deg)'
+            )
+            return -self._park_rev_v, 0.0
+
+        if self._park_phase == 'REVERSE_DIAGONAL':
+            # Back straight diagonally until y is 0.78 m from target curb centerline (exact sweep of full counter-steer)
+            if self._y > (self._slot_target_y + 0.78):
+                self._status_text = f'Parallel Park [3/5]: Diagonal reverse (y={self._y:.2f}m -> {self._slot_target_y+0.78:.2f}m)'
+                return -self._park_rev_v, 0.0
 
             self._park_phase = 'REVERSE_COUNTER_STEER'
             self.get_logger().info(
-                f'Parallel Park [3/4]: Counter-steering left to straighten inside bay '
-                f'(y={self._y:.2f}, yaw={math.degrees(self._yaw):.1f}deg)'
+                f'Parallel Park [4/5]: Full-left counter-steer to straighten parallel (y={self._y:.2f}, yaw={math.degrees(self._yaw):.1f}deg)'
             )
             return -self._park_rev_v, -turn_w
 
         if self._park_phase == 'REVERSE_COUNTER_STEER':
-            # Reversing (v < 0) with left steer (delta > 0) produces NEGATIVE yaw rate (straightens yaw -> 0 while finishing -Y shift)
+            # Full constant counter-steer left until vehicle yaw reaches parallel (<= 0.03 rad)
             if self._yaw > 0.03:
-                # Gently modulate steering rate near zero yaw for crisp alignment
-                gain = min(1.0, max(0.45, self._yaw / 0.25))
-                self._status_text = f'Parallel Park [3/4]: Reverse counter-steer (y={self._y:.2f}m, yaw={math.degrees(self._yaw):.1f}deg)'
-                return -self._park_rev_v, -(turn_w * gain)
+                self._status_text = f'Parallel Park [4/5]: Counter-steer left (y={self._y:.2f}m, yaw={math.degrees(self._yaw):.1f}deg)'
+                return -self._park_rev_v, -turn_w
 
             self._park_phase = 'CENTER_IN_SLOT'
             self.get_logger().info(
-                f'Parallel Park [4/4]: Centering longitudinally in bay '
-                f'(x={self._x:.2f} -> {self._slot_center_x:.2f}, y={self._y:.2f})'
+                f'Parallel Park [5/5]: Centering in slot (x={self._x:.2f} -> {self._slot_center_x:.2f}, y={self._y:.2f}, yaw={math.degrees(self._yaw):.1f}deg)'
             )
             return 0.0, 0.0
 
         if self._park_phase == 'CENTER_IN_SLOT':
             dx = self._slot_center_x - self._x
-            if abs(dx) > 0.14:
-                v = math.copysign(min(0.45, max(0.22, 0.8 * abs(dx))), dx)
-                # Keep car parallel to curb (yaw -> 0) and nudge gently toward target y
+            if abs(dx) > 0.14 or abs(self._yaw) > 0.06:
+                if abs(dx) > 0.14:
+                    v = math.copysign(min(0.45, max(0.25, 0.8 * abs(dx))), dx)
+                else:
+                    v = 0.25
                 y_err = self._y - self._slot_target_y
                 if v > 0.0:
-                    steer = max(-0.22, min(0.22, -(0.6 * y_err + 1.6 * self._yaw)))
+                    steer = max(-0.22, min(0.22, -(0.5 * y_err + 1.8 * self._yaw)))
                 else:
-                    steer = max(-0.22, min(0.22, +(0.6 * y_err - 1.6 * self._yaw)))
+                    steer = max(-0.22, min(0.22, +(0.5 * y_err - 1.8 * self._yaw)))
                 w = (v / self._wheelbase) * math.tan(steer)
-                self._status_text = f'Parallel Park [4/4]: Centering (x={self._x:.2f}m, y={self._y:.2f}m)'
+                self._status_text = f'Parallel Park [5/5]: Centering (x={self._x:.2f}m, y={self._y:.2f}m, yaw={math.degrees(self._yaw):+.1f}deg)'
                 return v, w
 
             self._mode = 'PARKED'
