@@ -1,0 +1,297 @@
+<?xml version="1.0"?>
+<!--
+  Autonomous Ackermann Electric Vehicle (ROS 2 Jazzy + Gazebo Harmonic)
+  Dimensions:
+    - Overall length: 2.20 m, width: 1.28 m
+    - Wheelbase: 1.60 m (rear axle at x = -0.80, front axle at x = +0.80)
+    - Track width: 1.10 m (left y = +0.55, right y = -0.55)
+    - Wheel radius: 0.22 m, width: 0.14 m
+    - Steering limit: +/- 0.52 rad (~30 deg)
+  Frame convention (REP-105): x = forward, y = left, z = up.
+  base_footprint is on the ground (z = 0); base_link is at axle height (z = 0.22 m).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ackermann_car">
+
+  <xacro:property name="wheel_radius" value="0.22"/>
+  <xacro:property name="wheel_width" value="0.14"/>
+  <xacro:property name="wheelbase" value="1.60"/>
+  <xacro:property name="track_width" value="1.10"/>
+  <xacro:property name="half_wb" value="0.80"/>
+  <xacro:property name="half_track" value="0.55"/>
+
+  <!-- Materials -->
+  <material name="body_blue"><color rgba="0.12 0.42 0.78 1.0"/></material>
+  <material name="cabin_dark"><color rgba="0.12 0.14 0.18 0.92"/></material>
+  <material name="trim_grey"><color rgba="0.24 0.26 0.30 1.0"/></material>
+  <material name="tire_black"><color rgba="0.07 0.07 0.08 1.0"/></material>
+  <material name="rim_silver"><color rgba="0.72 0.75 0.78 1.0"/></material>
+  <material name="headlight_white"><color rgba="0.98 0.96 0.85 1.0"/></material>
+  <material name="taillight_red"><color rgba="0.90 0.10 0.10 1.0"/></material>
+  <material name="sensor_black"><color rgba="0.08 0.10 0.14 1.0"/></material>
+  <material name="sensor_cyan"><color rgba="0.05 0.65 0.92 1.0"/></material>
+
+  <!-- Ground footprint link -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+  </joint>
+
+  <!-- Vehicle Chassis -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.0 0.0 0.14" rpy="0 0 0"/>
+      <mass value="120.0"/>
+      <inertia
+        ixx="18.0" ixy="0.0" ixz="0.0"
+        iyy="48.0" iyz="0.0" izz="56.0"/>
+    </inertial>
+
+    <!-- Lower chassis body -->
+    <visual>
+      <origin xyz="0.0 0.0 0.18" rpy="0 0 0"/>
+      <geometry><box size="2.18 1.12 0.32"/></geometry>
+      <material name="body_blue"/>
+    </visual>
+    <!-- Front hood -->
+    <visual>
+      <origin xyz="0.68 0.0 0.36" rpy="0 0.08 0"/>
+      <geometry><box size="0.72 1.04 0.10"/></geometry>
+      <material name="body_blue"/>
+    </visual>
+    <!-- Upper cabin / greenhouse -->
+    <visual>
+      <origin xyz="-0.12 0.0 0.54" rpy="0 0 0"/>
+      <geometry><box size="1.08 0.96 0.42"/></geometry>
+      <material name="cabin_dark"/>
+    </visual>
+    <!-- Roof panel -->
+    <visual>
+      <origin xyz="-0.12 0.0 0.76" rpy="0 0 0"/>
+      <geometry><box size="1.02 0.94 0.04"/></geometry>
+      <material name="body_blue"/>
+    </visual>
+    <!-- Front & rear bumpers -->
+    <visual>
+      <origin xyz="1.10 0.0 0.10" rpy="0 0 0"/>
+      <geometry><box size="0.08 1.14 0.16"/></geometry>
+      <material name="trim_grey"/>
+    </visual>
+    <visual>
+      <origin xyz="-1.10 0.0 0.10" rpy="0 0 0"/>
+      <geometry><box size="0.08 1.14 0.16"/></geometry>
+      <material name="trim_grey"/>
+    </visual>
+    <!-- Headlights -->
+    <visual>
+      <origin xyz="1.11 0.38 0.24" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.20 0.08"/></geometry>
+      <material name="headlight_white"/>
+    </visual>
+    <visual>
+      <origin xyz="1.11 -0.38 0.24" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.20 0.08"/></geometry>
+      <material name="headlight_white"/>
+    </visual>
+    <!-- Taillights -->
+    <visual>
+      <origin xyz="-1.11 0.38 0.24" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.22 0.08"/></geometry>
+      <material name="taillight_red"/>
+    </visual>
+    <visual>
+      <origin xyz="-1.11 -0.38 0.24" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.22 0.08"/></geometry>
+      <material name="taillight_red"/>
+    </visual>
+
+    <!-- Simplified chassis collision box (clears ground by 0.14 m) -->
+    <collision name="chassis_collision">
+      <origin xyz="0.0 0.0 0.34" rpy="0 0 0"/>
+      <geometry><box size="2.20 1.06 0.68"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Wheel macro (cylinder axis along Y) -->
+  <xacro:macro name="wheel_link" params="name">
+    <link name="${name}">
+      <inertial>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <mass value="6.0"/>
+        <inertia ixx="0.09" ixy="0" ixz="0" iyy="0.09" iyz="0" izz="0.15"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <material name="tire_black"/>
+      </visual>
+      <visual>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <geometry><cylinder radius="0.12" length="${wheel_width + 0.01}"/></geometry>
+        <material name="rim_silver"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+
+  <!-- Rear Left Drive Wheel -->
+  <xacro:wheel_link name="rear_left_wheel"/>
+  <joint name="rear_left_wheel_joint" type="continuous">
+    <origin xyz="-${half_wb} ${half_track} 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="rear_left_wheel"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="250" velocity="80"/>
+    <dynamics damping="0.1" friction="0.05"/>
+  </joint>
+
+  <!-- Rear Right Drive Wheel -->
+  <xacro:wheel_link name="rear_right_wheel"/>
+  <joint name="rear_right_wheel_joint" type="continuous">
+    <origin xyz="-${half_wb} -${half_track} 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="rear_right_wheel"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="250" velocity="80"/>
+    <dynamics damping="0.1" friction="0.05"/>
+  </joint>
+
+  <!-- Front Left Steering Knuckle + Wheel -->
+  <link name="front_left_steer_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.5"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+  </link>
+  <joint name="front_left_steer_joint" type="revolute">
+    <origin xyz="${half_wb} ${half_track} 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="front_left_steer_link"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.55" upper="0.55" effort="120" velocity="4.0"/>
+    <dynamics damping="0.5" friction="0.05"/>
+  </joint>
+
+  <xacro:wheel_link name="front_left_wheel"/>
+  <joint name="front_left_wheel_joint" type="continuous">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="front_left_steer_link"/>
+    <child link="front_left_wheel"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="150" velocity="80"/>
+    <dynamics damping="0.05" friction="0.02"/>
+  </joint>
+
+  <!-- Front Right Steering Knuckle + Wheel -->
+  <link name="front_right_steer_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.5"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+  </link>
+  <joint name="front_right_steer_joint" type="revolute">
+    <origin xyz="${half_wb} -${half_track} 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="front_right_steer_link"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.55" upper="0.55" effort="120" velocity="4.0"/>
+    <dynamics damping="0.5" friction="0.05"/>
+  </joint>
+
+  <xacro:wheel_link name="front_right_wheel"/>
+  <joint name="front_right_wheel_joint" type="continuous">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="front_right_steer_link"/>
+    <child link="front_right_wheel"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="150" velocity="80"/>
+    <dynamics damping="0.05" friction="0.02"/>
+  </joint>
+
+  <!-- Front Roof RGB-D Camera (z_world = 0.22 + 0.83 = 1.05 m, pitched slightly down 0.08 rad) -->
+  <link name="camera_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.25"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.06 0.18 0.05"/></geometry>
+      <material name="sensor_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0.032 0.04 0" rpy="0 1.5707963 0"/>
+      <geometry><cylinder radius="0.016" length="0.01"/></geometry>
+      <material name="sensor_cyan"/>
+    </visual>
+    <visual>
+      <origin xyz="0.032 -0.04 0" rpy="0 1.5707963 0"/>
+      <geometry><cylinder radius="0.016" length="0.01"/></geometry>
+      <material name="sensor_cyan"/>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <origin xyz="0.38 0.0 0.83" rpy="0 0.08 0"/>
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+  </joint>
+
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="-1.5707963 0 -1.5707963"/>
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+  </joint>
+
+  <!-- 360-degree Roof 2D LiDAR (z_world = 0.22 + 0.96 = 1.18 m, wait: 0.78 m sees cars & pedestrians!) -->
+  <!-- Wait: mount LiDAR on front bumper/roof mast at z_world = 0.62 m so it cleanly scans BOTH pedestrians AND low parked car bodies! -->
+  <link name="lidar_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.35"/>
+      <inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.055" length="0.07"/></geometry>
+      <material name="sensor_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.01" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.058" length="0.02"/></geometry>
+      <material name="sensor_cyan"/>
+    </visual>
+  </link>
+  <joint name="lidar_joint" type="fixed">
+    <!-- Roof center at z_world = 0.22 + 0.86 = 1.08 m (parked cars have cabin height 1.25 m, pedestrian 1.70 m -> both clearly visible!) -->
+    <origin xyz="-0.08 0.0 0.86" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+  </joint>
+
+  <!-- IMU -->
+  <link name="imu_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.05"/>
+      <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+    </inertial>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <origin xyz="0.0 0.0 0.20" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+  </joint>
+
+  <!-- Gazebo Harmonic Sensors & Ackermann Steering -->
+  <xacro:include filename="$(find sdc_description)/urdf/gazebo_plugins.xacro"/>
+
+</robot>

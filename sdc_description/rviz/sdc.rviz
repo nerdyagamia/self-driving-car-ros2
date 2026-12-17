@@ -1,0 +1,51 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Grid
+      Plane Cell Count: 60
+    - Class: rviz_default_plugins/RobotModel
+      Description Topic:
+        Value: /robot_description
+      Enabled: true
+      Name: RobotModel
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Name: TF
+      Show Names: false
+    - Class: rviz_default_plugins/LaserScan
+      Enabled: true
+      Name: RoofLiDAR
+      Size (m): 0.08
+      Topic:
+        Value: /scan
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: SelfDrivingHUD
+      Topic:
+        Value: /sdc/debug_image
+  Global Options:
+    Background Color: 38; 40; 46
+    Fixed Frame: odom
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 12.0
+      Focal Point:
+        X: 4.0
+        Y: -1.5
+        Z: 0.5
+      Pitch: 0.55
+      Yaw: 2.55
+Window Geometry:
+  Height: 860
+  Width: 1360
