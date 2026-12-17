@@ -1,0 +1,5 @@
+# Switch autonomous driving mode at runtime.
+string mode   # "autonomous_drive", "lane_keep_only", "park_now", "stop"
+---
+bool success
+string message

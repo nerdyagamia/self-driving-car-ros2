@@ -1,0 +1,5 @@
+# Override or re-enable automatic cycling of the intersection traffic light.
+string state  # "red", "yellow", "green", or "auto"
+---
+bool success
+string message
