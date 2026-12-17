@@ -1,0 +1,43 @@
+# Parameters for the Self-Driving Ackermann Car Autonomy Stack
+
+perception_node:
+  ros__parameters:
+    use_sim_time: true
+    camera_height_m: 1.05
+    camera_pitch_down_rad: 0.08
+    lane_half_width_m: 1.50
+    aeb_corridor_half_width_m: 0.80
+    aeb_stop_dist_m: 3.60
+    parking_scan_start_x: 35.0
+    min_parking_slot_length_m: 3.40
+    parking_lane_center_y: -3.65
+
+world_traffic_node:
+  ros__parameters:
+    use_sim_time: true
+    initial_red_hold_s: 4.5
+    green_duration_s: 12.0
+    yellow_duration_s: 3.0
+    red_duration_s: 7.0
+    pedestrian_trigger_x: 24.5
+    pedestrian_cross_speed_mps: 1.15
+    pedestrian_lane_pause_s: 2.0
+
+driving_controller_node:
+  ros__parameters:
+    use_sim_time: true
+    auto_start: true
+    cruise_speed_mps: 2.2
+    approach_speed_mps: 1.1
+    parking_search_speed_mps: 1.25
+    park_reverse_speed_mps: 0.90
+    wheelbase_m: 1.60
+    max_steer_rad: 0.46
+    lane_kp_lat: 0.65
+    lane_kp_head: 1.35
+    tl_stop_dist_m: 4.6
+    stop_sign_stop_dist_m: 4.0
+    stop_sign_hold_s: 3.0
+    aeb_resume_dist_m: 4.5
+    parking_target_y: -3.65
+    parking_start_offset_m: 4.85
