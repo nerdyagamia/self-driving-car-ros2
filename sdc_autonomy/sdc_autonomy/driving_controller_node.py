@@ -171,9 +171,9 @@ class DrivingControllerNode(Node):
             return 0.0, 0.0
 
         if self._park_phase == 'REVERSE_ARC_IN':
-            # Reverse full-right until 28 deg (0.49 rad), then immediately counter-steer left
-            # (accounts for Ackermann steering slew rate during transition)
-            if self._yaw < 0.49 and self._y > (self._slot_target_y + 1.20):
+            # Reverse full-right until 35.5 deg (0.62 rad), then immediately counter-steer left
+            # (calibrated for Ackermann steering slew rate to sweep exact -2.15 m lateral shift)
+            if self._yaw < 0.62 and self._y > (self._slot_target_y + 1.15):
                 self._status_text = f'Parallel Park [2/4]: Reverse right-arc (y={self._y:.2f}m, yaw={math.degrees(self._yaw):.1f}deg)'
                 return -self._park_rev_v, +turn_w
 
