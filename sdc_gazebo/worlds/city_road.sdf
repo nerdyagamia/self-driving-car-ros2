@@ -1,0 +1,331 @@
+<?xml version="1.0" ?>
+<!--
+  Urban Self-Driving Road & Parallel Parking World (Gazebo Harmonic / SDF 1.9)
+  Road Axis: +X from x = -6 m to x = +58 m
+  Right Driving Lane: y in [-3.0, 0.0], center y = -1.50 m
+  Curbside Parking Lane: y = -3.65 m
+  Milestones along +X:
+    - Start Pose:          x =  0.0 m, y = -1.50 m
+    - Traffic Light Stop:  stop line x = 9.5 m, overhead gantry x = 14.0 m
+    - STOP Sign Zone:      stop line x = 20.5 m, sign post x = 24.0 m, y = -3.25 m
+    - Pedestrian Crosswalk: x = 32.0 m (actuated pedestrian crosses y = -3.65 -> +0.55)
+    - Parallel Parking Bay: Rear parked car x = 39.0 m, Front parked car x = 46.2 m
+                            Open slot x in [40.1, 45.1] (5.0 m), center (42.6, -3.65)
+-->
+<sdf version="1.9">
+  <world name="city_road_world">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <scene>
+      <ambient>0.60 0.63 0.68 1.0</ambient>
+      <background>0.55 0.72 0.90 1.0</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <light type="directional" name="city_sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>20 -10 25 0 0 0</pose>
+      <diffuse>0.92 0.92 0.88 1</diffuse>
+      <specular>0.25 0.25 0.25 1</specular>
+      <direction>-0.30 0.20 -0.92</direction>
+    </light>
+
+    <!-- ===================== GROUND, ASPHALT ROAD & LANE MARKINGS ===================== -->
+    <model name="urban_road">
+      <static>true</static>
+      <link name="road_link">
+        <collision name="ground_col">
+          <geometry>
+            <plane><normal>0 0 1</normal><size>160 60</size></plane>
+          </geometry>
+          <surface>
+            <friction><ode><mu>1.4</mu><mu2>1.4</mu2></ode></friction>
+          </surface>
+        </collision>
+        <!-- Surrounding grass/ground -->
+        <visual name="ground_vis">
+          <geometry>
+            <plane><normal>0 0 1</normal><size>140 50</size></plane>
+          </geometry>
+          <material><ambient>0.24 0.38 0.22 1</ambient><diffuse>0.28 0.44 0.24 1</diffuse></material>
+        </visual>
+
+        <!-- Main dark asphalt surface (x in [-6, 60], y in [-4.5, +3.2]) -->
+        <visual name="asphalt_vis">
+          <pose>27.0 -0.65 0.002 0 0 0</pose>
+          <geometry><box><size>66.0 7.7 0.004</size></box></geometry>
+          <material><ambient>0.14 0.15 0.17 1</ambient><diffuse>0.17 0.18 0.20 1</diffuse></material>
+        </visual>
+
+        <!-- Raised Sidewalks (visual curbs outside parking pocket y = -4.85 and y = +3.65) -->
+        <visual name="sidewalk_south">
+          <pose>27.0 -5.4 0.04 0 0 0</pose>
+          <geometry><box><size>66.0 1.8 0.08</size></box></geometry>
+          <material><ambient>0.55 0.56 0.58 1</ambient><diffuse>0.62 0.63 0.65 1</diffuse></material>
+        </visual>
+        <visual name="sidewalk_north">
+          <pose>27.0 4.1 0.04 0 0 0</pose>
+          <geometry><box><size>66.0 1.8 0.08</size></box></geometry>
+          <material><ambient>0.55 0.56 0.58 1</ambient><diffuse>0.62 0.63 0.65 1</diffuse></material>
+        </visual>
+
+        <!-- Solid White Right Lane Edge (y = -2.95) -->
+        <visual name="right_line_1">
+          <pose>17.0 -2.95 0.005 0 0 0</pose>
+          <geometry><box><size>42.0 0.14 0.003</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.98 0.98 0.98 1</diffuse></material>
+        </visual>
+        <visual name="right_line_2">
+          <pose>53.0 -2.95 0.005 0 0 0</pose>
+          <geometry><box><size>12.0 0.14 0.003</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.98 0.98 0.98 1</diffuse></material>
+        </visual>
+
+        <!-- Solid White Far Left Lane Edge (y = +2.95) -->
+        <visual name="left_outer_line">
+          <pose>27.0 2.95 0.005 0 0 0</pose>
+          <geometry><box><size>64.0 0.14 0.003</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.98 0.98 0.98 1</diffuse></material>
+        </visual>
+
+        <!-- Continuous Bright Yellow Centerline (y = 0.0) for crisp CV lane keeping -->
+        <visual name="center_yellow_line">
+          <pose>27.0 0.0 0.005 0 0 0</pose>
+          <geometry><box><size>64.0 0.14 0.003</size></box></geometry>
+          <material><ambient>0.95 0.78 0.06 1</ambient><diffuse>0.98 0.82 0.08 1</diffuse></material>
+        </visual>
+
+        <!-- Stop Line 1: Traffic Light Intersection (x = 9.5) -->
+        <visual name="stop_line_tl">
+          <pose>9.5 -1.50 0.006 0 0 0</pose>
+          <geometry><box><size>0.36 2.70 0.003</size></box></geometry>
+          <material><ambient>0.96 0.96 0.96 1</ambient><diffuse>0.99 0.99 0.99 1</diffuse></material>
+        </visual>
+
+        <!-- Stop Line 2: STOP Sign Zone (x = 20.5) -->
+        <visual name="stop_line_sign">
+          <pose>20.5 -1.50 0.006 0 0 0</pose>
+          <geometry><box><size>0.36 2.70 0.003</size></box></geometry>
+          <material><ambient>0.96 0.96 0.96 1</ambient><diffuse>0.99 0.99 0.99 1</diffuse></material>
+        </visual>
+
+        <!-- Crosswalk Zebra Stripes (x = 32.0) -->
+        <visual name="cw1"><pose>32.0 -2.4 0.006 0 0 0</pose><geometry><box><size>1.8 0.38 0.003</size></box></geometry><material><ambient>0.94 0.94 0.94 1</ambient><diffuse>0.97 0.97 0.97 1</diffuse></material></visual>
+        <visual name="cw2"><pose>32.0 -1.5 0.006 0 0 0</pose><geometry><box><size>1.8 0.38 0.003</size></box></geometry><material><ambient>0.94 0.94 0.94 1</ambient><diffuse>0.97 0.97 0.97 1</diffuse></material></visual>
+        <visual name="cw3"><pose>32.0 -0.6 0.006 0 0 0</pose><geometry><box><size>1.8 0.38 0.003</size></box></geometry><material><ambient>0.94 0.94 0.94 1</ambient><diffuse>0.97 0.97 0.97 1</diffuse></material></visual>
+        <visual name="cw4"><pose>32.0 0.6 0.006 0 0 0</pose><geometry><box><size>1.8 0.38 0.003</size></box></geometry><material><ambient>0.94 0.94 0.94 1</ambient><diffuse>0.97 0.97 0.97 1</diffuse></material></visual>
+        <visual name="cw5"><pose>32.0 1.5 0.006 0 0 0</pose><geometry><box><size>1.8 0.38 0.003</size></box></geometry><material><ambient>0.94 0.94 0.94 1</ambient><diffuse>0.97 0.97 0.97 1</diffuse></material></visual>
+        <visual name="cw6"><pose>32.0 2.4 0.006 0 0 0</pose><geometry><box><size>1.8 0.38 0.003</size></box></geometry><material><ambient>0.94 0.94 0.94 1</ambient><diffuse>0.97 0.97 0.97 1</diffuse></material></visual>
+
+        <!-- Curbside Parallel Parking Slot Markings (x in [40.2, 45.0], y in [-4.35, -3.00]) -->
+        <visual name="park_line_back"><pose>40.35 -3.68 0.006 0 0 0</pose><geometry><box><size>0.10 1.35 0.003</size></box></geometry><material><ambient>0.20 0.78 0.95 1</ambient><diffuse>0.25 0.85 0.98 1</diffuse></material></visual>
+        <visual name="park_line_front"><pose>44.85 -3.68 0.006 0 0 0</pose><geometry><box><size>0.10 1.35 0.003</size></box></geometry><material><ambient>0.20 0.78 0.95 1</ambient><diffuse>0.25 0.85 0.98 1</diffuse></material></visual>
+        <visual name="park_line_curb"><pose>42.60 -4.35 0.006 0 0 0</pose><geometry><box><size>4.60 0.10 0.003</size></box></geometry><material><ambient>0.20 0.78 0.95 1</ambient><diffuse>0.25 0.85 0.98 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ===================== ACTUATED OVERHEAD TRAFFIC LIGHT (x=14.0, y=-1.50) ===================== -->
+    <model name="traffic_light_gantry">
+      <pose>14.0 -1.50 0 0 0 0</pose>
+      <static>false</static>
+      <joint name="tl_world_joint" type="fixed"><parent>world</parent><child>pole</child></joint>
+      <link name="pole">
+        <inertial><mass>80.0</mass><inertia><ixx>10</ixx><iyy>10</iyy><izz>10</izz></inertia></inertial>
+        <!-- Roadside vertical pole on south sidewalk (y_local = -3.3 -> world y = -4.8) -->
+        <collision name="vpost_col"><pose>0 -3.3 1.7 0 0 0</pose><geometry><cylinder><radius>0.09</radius><length>3.4</length></cylinder></geometry></collision>
+        <visual name="vpost_vis"><pose>0 -3.3 1.7 0 0 0</pose><geometry><cylinder><radius>0.09</radius><length>3.4</length></cylinder></geometry>
+          <material><ambient>0.25 0.27 0.30 1</ambient><diffuse>0.30 0.32 0.36 1</diffuse></material></visual>
+        <!-- Overhead horizontal mast arm -->
+        <visual name="arm_vis"><pose>0 -1.65 3.15 0 0 0</pose><geometry><box><size>0.12 3.5 0.12</size></box></geometry>
+          <material><ambient>0.25 0.27 0.30 1</ambient><diffuse>0.30 0.32 0.36 1</diffuse></material></visual>
+        <!-- Traffic Signal Housing centered directly above right lane at z = 2.35 -->
+        <visual name="housing_vis"><pose>0 0 2.35 0 0 0</pose><geometry><box><size>0.28 0.36 0.92</size></box></geometry>
+          <material><ambient>0.06 0.06 0.08 1</ambient><diffuse>0.08 0.08 0.10 1</diffuse></material></visual>
+      </link>
+
+      <!-- Red Lamp (slides forward -X to x_local = -0.155 when ON, recessed inside housing when OFF) -->
+      <link name="red_lamp">
+        <pose>-0.08 0 2.62 0 1.5707963 0</pose>
+        <gravity>false</gravity>
+        <inertial><mass>0.5</mass><inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz></inertia></inertial>
+        <visual name="vis">
+          <geometry><cylinder><radius>0.105</radius><length>0.03</length></cylinder></geometry>
+          <material><ambient>1.0 0.04 0.04 1</ambient><diffuse>1.0 0.06 0.06 1</diffuse><emissive>0.95 0.05 0.05 1</emissive></material>
+        </visual>
+      </link>
+      <joint name="red_lamp_joint" type="prismatic">
+        <parent>pole</parent><child>red_lamp</child>
+        <axis><xyz>-1 0 0</xyz><limit><lower>0.0</lower><upper>0.08</upper><effort>50</effort><velocity>2.0</velocity></limit></axis>
+      </joint>
+
+      <!-- Yellow Lamp -->
+      <link name="yellow_lamp">
+        <pose>-0.08 0 2.35 0 1.5707963 0</pose>
+        <gravity>false</gravity>
+        <inertial><mass>0.5</mass><inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz></inertia></inertial>
+        <visual name="vis">
+          <geometry><cylinder><radius>0.105</radius><length>0.03</length></cylinder></geometry>
+          <material><ambient>1.0 0.85 0.0 1</ambient><diffuse>1.0 0.88 0.05 1</diffuse><emissive>0.95 0.80 0.0 1</emissive></material>
+        </visual>
+      </link>
+      <joint name="yellow_lamp_joint" type="prismatic">
+        <parent>pole</parent><child>yellow_lamp</child>
+        <axis><xyz>-1 0 0</xyz><limit><lower>0.0</lower><upper>0.08</upper><effort>50</effort><velocity>2.0</velocity></limit></axis>
+      </joint>
+
+      <!-- Green Lamp -->
+      <link name="green_lamp">
+        <pose>-0.08 0 2.08 0 1.5707963 0</pose>
+        <gravity>false</gravity>
+        <inertial><mass>0.5</mass><inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz></inertia></inertial>
+        <visual name="vis">
+          <geometry><cylinder><radius>0.105</radius><length>0.03</length></cylinder></geometry>
+          <material><ambient>0.05 0.95 0.25 1</ambient><diffuse>0.08 1.0 0.30 1</diffuse><emissive>0.05 0.90 0.22 1</emissive></material>
+        </visual>
+      </link>
+      <joint name="green_lamp_joint" type="prismatic">
+        <parent>pole</parent><child>green_lamp</child>
+        <axis><xyz>-1 0 0</xyz><limit><lower>0.0</lower><upper>0.08</upper><effort>50</effort><velocity>2.0</velocity></limit></axis>
+      </joint>
+
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>red_lamp_joint</joint_name>
+        <topic>/sdc/traffic_light/red/cmd_pos</topic>
+        <p_gain>120</p_gain><d_gain>12</d_gain><initial_position>0.08</initial_position>
+      </plugin>
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>yellow_lamp_joint</joint_name>
+        <topic>/sdc/traffic_light/yellow/cmd_pos</topic>
+        <p_gain>120</p_gain><d_gain>12</d_gain><initial_position>0.0</initial_position>
+      </plugin>
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>green_lamp_joint</joint_name>
+        <topic>/sdc/traffic_light/green/cmd_pos</topic>
+        <p_gain>120</p_gain><d_gain>12</d_gain><initial_position>0.0</initial_position>
+      </plugin>
+    </model>
+
+    <!-- ===================== ROADSIDE STOP SIGN (x=24.0, y=-3.25) ===================== -->
+    <model name="stop_sign">
+      <static>true</static>
+      <pose>24.0 -3.25 0 0 0 0</pose>
+      <link name="sign_link">
+        <collision name="post_col"><pose>0 0 0.85 0 0 0</pose><geometry><cylinder><radius>0.04</radius><length>1.70</length></cylinder></geometry></collision>
+        <visual name="post_vis"><pose>0 0 0.85 0 0 0</pose><geometry><cylinder><radius>0.04</radius><length>1.70</length></cylinder></geometry>
+          <material><ambient>0.40 0.42 0.45 1</ambient><diffuse>0.48 0.50 0.54 1</diffuse></material></visual>
+        <!-- Red Stop Sign Plate facing -X (z = 1.48, 0.58 x 0.58 m) -->
+        <collision name="plate_col"><pose>0 0 1.48 0 0 0</pose><geometry><box><size>0.04 0.58 0.58</size></box></geometry></collision>
+        <visual name="plate_white_rim"><pose>-0.015 0 1.48 0 0 0</pose><geometry><box><size>0.02 0.62 0.62</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.98 0.98 0.98 1</diffuse></material></visual>
+        <visual name="plate_red"><pose>-0.022 0 1.48 0 0 0</pose><geometry><box><size>0.02 0.54 0.54</size></box></geometry>
+          <material><ambient>0.88 0.04 0.04 1</ambient><diffuse>0.95 0.06 0.06 1</diffuse><emissive>0.28 0.01 0.01 1</emissive></material></visual>
+        <visual name="plate_bar"><pose>-0.032 0 1.48 0 0 0</pose><geometry><box><size>0.01 0.38 0.10</size></box></geometry>
+          <material><ambient>0.98 0.98 0.98 1</ambient><diffuse>1.0 1.0 1.0 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ===================== CROSSWALK PEDESTRIAN (x=32.0) ===================== -->
+    <model name="pedestrian_walker">
+      <pose>32.0 -3.80 0 0 0 0</pose>
+      <static>false</static>
+      <joint name="ped_world_joint" type="fixed"><parent>world</parent><child>anchor</child></joint>
+      <link name="anchor">
+        <inertial><mass>20.0</mass><inertia><ixx>1</ixx><iyy>1</iyy><izz>1</izz></inertia></inertial>
+      </link>
+      <link name="body">
+        <pose>0 0 0 0 0 0</pose>
+        <gravity>false</gravity>
+        <inertial><mass>4.0</mass><inertia><ixx>0.5</ixx><iyy>0.5</iyy><izz>0.5</izz></inertia></inertial>
+        <!-- Full vertical collision cylinder so both LiDAR (z=1.08) and camera clearly detect pedestrian -->
+        <collision name="ped_col">
+          <pose>0 0 0.85 0 0 0</pose>
+          <geometry><cylinder><radius>0.24</radius><length>1.70</length></cylinder></geometry>
+        </collision>
+        <!-- Legs -->
+        <visual name="legs"><pose>0 0 0.40 0 0 0</pose><geometry><cylinder><radius>0.18</radius><length>0.80</length></cylinder></geometry>
+          <material><ambient>0.14 0.20 0.34 1</ambient><diffuse>0.18 0.26 0.44 1</diffuse></material></visual>
+        <!-- High-visibility safety jacket torso -->
+        <visual name="torso"><pose>0 0 1.08 0 0 0</pose><geometry><box><size>0.34 0.42 0.58</size></box></geometry>
+          <material><ambient>0.95 0.45 0.05 1</ambient><diffuse>0.98 0.52 0.08 1</diffuse></material></visual>
+        <!-- Head -->
+        <visual name="head"><pose>0 0 1.54 0 0 0</pose><geometry><sphere><radius>0.15</radius></sphere></geometry>
+          <material><ambient>0.88 0.72 0.58 1</ambient><diffuse>0.92 0.76 0.62 1</diffuse></material></visual>
+      </link>
+      <joint name="ped_slide_joint" type="prismatic">
+        <parent>anchor</parent><child>body</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit><lower>0.0</lower><upper>4.50</upper><effort>120</effort><velocity>1.4</velocity></limit>
+          <dynamics><damping>10.0</damping></dynamics>
+        </axis>
+      </joint>
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>ped_slide_joint</joint_name>
+        <topic>/sdc/pedestrian/cmd_pos</topic>
+        <p_gain>80.0</p_gain><i_gain>2.0</i_gain><d_gain>18.0</d_gain>
+        <cmd_max>80</cmd_max><cmd_min>-80</cmd_min>
+        <initial_position>0.0</initial_position>
+      </plugin>
+    </model>
+
+    <!-- ===================== PARKED CARS FRAMING 5.0 m PARALLEL PARKING SLOT ===================== -->
+    <!-- Rear Parked Car: x in [37.9, 40.1], y = -3.65 -->
+    <model name="parked_car_rear">
+      <static>true</static>
+      <pose>39.0 -3.65 0 0 0 0</pose>
+      <link name="car_link">
+        <collision name="body_col"><pose>0 0 0.68 0 0 0</pose><geometry><box><size>2.20 1.22 1.32</size></box></geometry></collision>
+        <visual name="lower"><pose>0 0 0.42 0 0 0</pose><geometry><box><size>2.20 1.20 0.44</size></box></geometry>
+          <material><ambient>0.68 0.14 0.16 1</ambient><diffuse>0.78 0.18 0.20 1</diffuse></material></visual>
+        <visual name="cabin"><pose>-0.08 0 0.96 0 0 0</pose><geometry><box><size>1.25 1.06 0.66</size></box></geometry>
+          <material><ambient>0.14 0.16 0.20 1</ambient><diffuse>0.18 0.20 0.24 1</diffuse></material></visual>
+        <visual name="w1"><pose>0.75 0.56 0.22 1.5708 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.14</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient></material></visual>
+        <visual name="w2"><pose>0.75 -0.56 0.22 1.5708 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.14</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient></material></visual>
+        <visual name="w3"><pose>-0.75 0.56 0.22 1.5708 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.14</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient></material></visual>
+        <visual name="w4"><pose>-0.75 -0.56 0.22 1.5708 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.14</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient></material></visual>
+      </link>
+    </model>
+
+    <!-- Front Parked Car: x in [45.1, 47.3], y = -3.65 (leaves 5.0 m slot [40.1, 45.1]!) -->
+    <model name="parked_car_front">
+      <static>true</static>
+      <pose>46.2 -3.65 0 0 0 0</pose>
+      <link name="car_link">
+        <collision name="body_col"><pose>0 0 0.68 0 0 0</pose><geometry><box><size>2.20 1.22 1.32</size></box></geometry></collision>
+        <visual name="lower"><pose>0 0 0.42 0 0 0</pose><geometry><box><size>2.20 1.20 0.44</size></box></geometry>
+          <material><ambient>0.72 0.74 0.78 1</ambient><diffuse>0.82 0.84 0.88 1</diffuse></material></visual>
+        <visual name="cabin"><pose>-0.08 0 0.96 0 0 0</pose><geometry><box><size>1.25 1.06 0.66</size></box></geometry>
+          <material><ambient>0.14 0.16 0.20 1</ambient><diffuse>0.18 0.20 0.24 1</diffuse></material></visual>
+        <visual name="w1"><pose>0.75 0.56 0.22 1.5708 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.14</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient></material></visual>
+        <visual name="w2"><pose>0.75 -0.56 0.22 1.5708 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.14</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient></material></visual>
+        <visual name="w3"><pose>-0.75 0.56 0.22 1.5708 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.14</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient></material></visual>
+        <visual name="w4"><pose>-0.75 -0.56 0.22 1.5708 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.14</length></cylinder></geometry><material><ambient>0.08 0.08 0.08 1</ambient></material></visual>
+      </link>
+    </model>
+
+    <!-- ===================== CITY BUILDINGS (VISUAL CONTEXT) ===================== -->
+    <model name="city_scenery">
+      <static>true</static>
+      <link name="buildings">
+        <visual name="b1"><pose>8.0 9.0 3.0 0 0 0</pose><geometry><box><size>10.0 5.0 6.0</size></box></geometry><material><ambient>0.46 0.48 0.52 1</ambient><diffuse>0.54 0.56 0.60 1</diffuse></material></visual>
+        <visual name="b2"><pose>24.0 9.5 4.0 0 0 0</pose><geometry><box><size>12.0 5.0 8.0</size></box></geometry><material><ambient>0.52 0.46 0.42 1</ambient><diffuse>0.60 0.54 0.50 1</diffuse></material></visual>
+        <visual name="b3"><pose>42.0 9.0 3.5 0 0 0</pose><geometry><box><size>12.0 5.0 7.0</size></box></geometry><material><ambient>0.42 0.48 0.54 1</ambient><diffuse>0.48 0.55 0.62 1</diffuse></material></visual>
+        <visual name="b4"><pose>18.0 -10.5 3.5 0 0 0</pose><geometry><box><size>14.0 5.0 7.0</size></box></geometry><material><ambient>0.48 0.50 0.48 1</ambient><diffuse>0.56 0.58 0.56 1</diffuse></material></visual>
+        <visual name="b5"><pose>42.0 -10.5 3.0 0 0 0</pose><geometry><box><size>14.0 5.0 6.0</size></box></geometry><material><ambient>0.54 0.50 0.46 1</ambient><diffuse>0.62 0.58 0.54 1</diffuse></material></visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
