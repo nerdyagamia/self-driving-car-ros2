@@ -273,23 +273,31 @@ class SelfDrivingPerception:
             & (x_horiz <= 8.5)
         )
 
-        # Left yellow centerline
+        # Left yellow centerline (expected around y_c = +1.50 m)
         yellow = cv2.inRange(hsv, np.array([16, 95, 120]), np.array([38, 255, 255])) > 0
-        left_mask = ground & yellow & (y_c >= 0.25) & (y_c <= 2.75)
+        left_mask = ground & yellow & (y_c >= 0.75) & (y_c <= 2.65)
 
-        # Right white solid curb line
+        # Right white solid curb line (expected around y_c = -1.50 m; excludes center zebra stripes)
         white = cv2.inRange(hsv, np.array([0, 0, 185]), np.array([179, 45, 255])) > 0
-        right_mask = ground & white & (y_c <= -0.25) & (y_c >= -2.75)
+        right_mask = ground & white & (y_c <= -0.90) & (y_c >= -2.65)
 
         left_fit = self._fit_lane_line(left_mask, x_horiz, y_c)
         right_fit = self._fit_lane_line(right_mask, x_horiz, y_c)
 
         half_w = self.cfg.lane_half_width_m
+        # Lane-width consistency guard: reject white-line fit corrupted by crosswalks/stop-bars
         if left_fit is not None and right_fit is not None:
-            y_center = 0.5 * (left_fit[0] + right_fit[0])
-            slope = 0.5 * (left_fit[1] + right_fit[1])
-            res.lane_detected = True
-            res.lane_confidence = 1.0
+            measured_width = left_fit[0] - right_fit[0]
+            if 2.40 <= measured_width <= 3.60 and abs(right_fit[1] - left_fit[1]) < 0.25:
+                y_center = 0.5 * (left_fit[0] + right_fit[0])
+                slope = 0.5 * (left_fit[1] + right_fit[1])
+                res.lane_detected = True
+                res.lane_confidence = 1.0
+            else:
+                y_center = left_fit[0] - half_w
+                slope = left_fit[1]
+                res.lane_detected = True
+                res.lane_confidence = 0.85
         elif left_fit is not None:
             y_center = left_fit[0] - half_w
             slope = left_fit[1]
