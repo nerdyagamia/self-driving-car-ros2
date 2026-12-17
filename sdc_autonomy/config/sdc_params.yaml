@@ -40,4 +40,4 @@ driving_controller_node:
     stop_sign_hold_s: 3.0
     aeb_resume_dist_m: 4.5
     parking_target_y: -3.65
-    parking_start_offset_m: 4.25
+    parking_start_offset_m: 5.05
